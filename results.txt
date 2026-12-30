@@ -1,0 +1,475 @@
+=== tests\public\01_arithmetic.ml
+# Precedence of + - * / and a single ^
+# expect ast: (- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
+# expect check: OK
+# expect static: 17
+# expect dynamic: 17
+1 + 2 * 3 ^ 2 - 8 / 4
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\public\01_arithmetic.ml
+(- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
+[PASS] expected: (- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\public\01_arithmetic.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\public\01_arithmetic.ml --scope=static
+17
+[PASS] expected: 17
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\public\01_arithmetic.ml --scope=dynamic
+17
+[PASS] expected: 17
+
+=== tests\public\02_let_if.ml
+# let, if, comparison and boolean operators
+# expect ast: (let x 5 (if (and (< x 10) (not (== x 3))) (* x 2) 0))
+# expect check: OK
+# expect static: 10
+# expect dynamic: 10
+let x = 5 in
+if x < 10 and not (x == 3) then x * 2 else 0
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\public\02_let_if.ml
+(let x 5 (if (and (< x 10) (not (== x 3))) (* x 2) 0))
+[PASS] expected: (let x 5 (if (and (< x 10) (not (== x 3))) (* x 2) 0))
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\public\02_let_if.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\public\02_let_if.ml --scope=static
+10
+[PASS] expected: 10
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\public\02_let_if.ml --scope=dynamic
+10
+[PASS] expected: 10
+
+=== tests\public\03_scoping.ml
+# Static vs dynamic scoping (the example in the assignment brief)
+# expect ast: (let rate 3 (fun scale n (* n rate) (let rate 10 (if (and (< (call scale 2) 10) (not (== rate 0))) (+ (call scale 2) 1) 0))))
+# expect check: OK
+# expect static: 7
+# expect dynamic: 0
+let rate = 3 in
+let fun scale(n) = n * rate in
+let rate = 10 in
+if scale(2) < 10 and not (rate == 0)
+then scale(2) + 1
+else 0
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\public\03_scoping.ml
+(let rate 3 (fun scale n (* n rate) (let rate 10 (if (and (< (call scale 2) 10) (not (== rate 0))) (+ (call scale 2) 1) 0))))
+[PASS] expected: (let rate 3 (fun scale n (* n rate) (let rate 10 (if (and (< (call scale 2) 10) (not (== rate 0))) (+ (call scale 2) 1) 0))))
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\public\03_scoping.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\public\03_scoping.ml --scope=static
+7
+[PASS] expected: 7
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\public\03_scoping.ml --scope=dynamic
+0
+[PASS] expected: 0
+
+=== tests\public\04_type_error.ml
+# Branches of an if have different types
+# expect ast: (if (< 1 2) 3 false)
+# expect check: TYPE ERROR
+if 1 < 2 then 3 else false
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\public\04_type_error.ml
+(if (< 1 2) 3 false)
+[PASS] expected: (if (< 1 2) 3 false)
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\public\04_type_error.ml
+TYPE ERROR: if branches must have the same type
+[PASS] expected: TYPE ERROR
+
+=== tests\public\05_parse_error.ml
+# Missing 'in' after the let binding
+# expect ast: PARSE ERROR at 3:11
+let x = 3 x + 1
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\public\05_parse_error.ml
+PARSE ERROR at 3:11: expected in
+[PASS] expected: PARSE ERROR at 3:11
+
+=== tests\variant\06_modulo.ml
+# expect ast: (% 10 3)
+# expect check: OK
+# expect static: 1
+# expect dynamic: 1
+10 % 3
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\06_modulo.ml
+(% 10 3)
+[PASS] expected: (% 10 3)
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\variant\06_modulo.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\06_modulo.ml --scope=static
+1
+[PASS] expected: 1
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\06_modulo.ml --scope=dynamic
+1
+[PASS] expected: 1
+
+=== tests\variant\07_xor.ml
+# expect ast: (xor true false)
+# expect check: OK
+# expect static: true
+# expect dynamic: true
+true xor false
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\07_xor.ml
+(xor true false)
+[PASS] expected: (xor true false)
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\variant\07_xor.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\07_xor.ml --scope=static
+true
+[PASS] expected: true
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\07_xor.ml --scope=dynamic
+true
+[PASS] expected: true
+
+=== tests\variant\08_left_assoc_power.ml
+# expect ast: (^ (^ 2 3) 2)
+# expect check: OK
+# expect static: 64
+# expect dynamic: 64
+2 ^ 3 ^ 2
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\08_left_assoc_power.ml
+(^ (^ 2 3) 2)
+[PASS] expected: (^ (^ 2 3) 2)
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\variant\08_left_assoc_power.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\08_left_assoc_power.ml --scope=static
+64
+[PASS] expected: 64
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\08_left_assoc_power.ml --scope=dynamic
+64
+[PASS] expected: 64
+
+=== tests\variant\09_xor_type_error.ml
+# expect ast: (xor true 5)
+# expect check: TYPE ERROR: operator 'xor' requires bool operands
+true xor 5
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\09_xor_type_error.ml
+(xor true 5)
+[PASS] expected: (xor true 5)
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\variant\09_xor_type_error.ml
+TYPE ERROR: operator 'xor' requires bool operands
+[PASS] expected: TYPE ERROR: operator 'xor' requires bool operands
+
+=== tests\variant\10_modulo_zero.ml
+# expect ast: (% 10 0)
+# expect check: OK
+# expect static: RUNTIME ERROR: modulo by zero
+# expect dynamic: RUNTIME ERROR: modulo by zero
+10 % 0
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\10_modulo_zero.ml
+(% 10 0)
+[PASS] expected: (% 10 0)
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\variant\10_modulo_zero.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\10_modulo_zero.ml --scope=static
+RUNTIME ERROR: modulo by zero
+[PASS] expected: RUNTIME ERROR: modulo by zero
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\10_modulo_zero.ml --scope=dynamic
+RUNTIME ERROR: modulo by zero
+[PASS] expected: RUNTIME ERROR: modulo by zero
+
+=== tests\variant\11_function.ml
+# expect ast: (fun square n (* n n) (call square 5))
+# expect check: OK
+# expect static: 25
+# expect dynamic: 25
+let fun square(n) = n * n in square(5)
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\11_function.ml
+(fun square n (* n n) (call square 5))
+[PASS] expected: (fun square n (* n n) (call square 5))
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\variant\11_function.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\11_function.ml --scope=static
+25
+[PASS] expected: 25
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\11_function.ml --scope=dynamic
+25
+[PASS] expected: 25
+
+=== tests\variant\12_boolean_precedence.ml
+# expect ast: (or true (xor (and false false) true))
+# expect check: OK
+# expect static: true
+# expect dynamic: true
+true or false and false xor true
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\12_boolean_precedence.ml
+(or true (xor (and false false) true))
+[PASS] expected: (or true (xor (and false false) true))
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\variant\12_boolean_precedence.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\12_boolean_precedence.ml --scope=static
+true
+[PASS] expected: true
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\12_boolean_precedence.ml --scope=dynamic
+true
+[PASS] expected: true
+
+=== tests\variant\13_sentence_power.ml
+# expect ast: (- (- (^ (^ 2 3) 2) 4) (* 1 1))
+# expect check: OK
+# expect static: 59
+# expect dynamic: 59
+2 ^ 3 ^ 2 - 4 - 1 * 1
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\13_sentence_power.ml
+(- (- (^ (^ 2 3) 2) 4) (* 1 1))
+[PASS] expected: (- (- (^ (^ 2 3) 2) 4) (* 1 1))
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\variant\13_sentence_power.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\13_sentence_power.ml --scope=static
+59
+[PASS] expected: 59
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\13_sentence_power.ml --scope=dynamic
+59
+[PASS] expected: 59
+
+=== tests\variant\14_sentence_modulo.ml
+# expect ast: (+ (* (% 7 3) 2) 1)
+# expect check: OK
+# expect static: 3
+# expect dynamic: 3
+7 % 3 * 2 + 1
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\14_sentence_modulo.ml
+(+ (* (% 7 3) 2) 1)
+[PASS] expected: (+ (* (% 7 3) 2) 1)
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\variant\14_sentence_modulo.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\14_sentence_modulo.ml --scope=static
+3
+[PASS] expected: 3
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\14_sentence_modulo.ml --scope=dynamic
+3
+[PASS] expected: 3
+
+=== tests\variant\15_sentence_xor.ml
+# expect ast: (or true (xor false (and true false)))
+# expect check: OK
+# expect static: true
+# expect dynamic: true
+true or false xor true and false
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\15_sentence_xor.ml
+(or true (xor false (and true false)))
+[PASS] expected: (or true (xor false (and true false)))
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\variant\15_sentence_xor.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\15_sentence_xor.ml --scope=static
+true
+[PASS] expected: true
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\15_sentence_xor.ml --scope=dynamic
+true
+[PASS] expected: true
+
+=== tests\variant\16_scope_adder.ml
+# expect ast: (let k 1 (fun add n (+ n k) (let k 100 (call add 5))))
+# expect check: OK
+# expect static: 6
+# expect dynamic: 105
+let k = 1 in
+let fun add(n) = n + k in
+let k = 100 in
+add(5)
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\16_scope_adder.ml
+(let k 1 (fun add n (+ n k) (let k 100 (call add 5))))
+[PASS] expected: (let k 1 (fun add n (+ n k) (let k 100 (call add 5))))
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\variant\16_scope_adder.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\16_scope_adder.ml --scope=static
+6
+[PASS] expected: 6
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\16_scope_adder.ml --scope=dynamic
+105
+[PASS] expected: 105
+
+=== tests\variant\17_scope_nested.ml
+# expect ast: (let x 2 (fun g n (* n x) (fun h x (call g (+ x 1)) (call h 4))))
+# expect check: OK
+# expect static: 10
+# expect dynamic: 20
+let x = 2 in
+let fun g(n) = n * x in
+let fun h(x) = g(x + 1) in
+h(4)
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\17_scope_nested.ml
+(let x 2 (fun g n (* n x) (fun h x (call g (+ x 1)) (call h 4))))
+[PASS] expected: (let x 2 (fun g n (* n x) (fun h x (call g (+ x 1)) (call h 4))))
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\variant\17_scope_nested.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\17_scope_nested.ml --scope=static
+10
+[PASS] expected: 10
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\17_scope_nested.ml --scope=dynamic
+20
+[PASS] expected: 20
+
+=== tests\variant\18_parse_missing.ml
+# expect ast: PARSE ERROR at 2:9: expected expression
+let x = in x
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\18_parse_missing.ml
+PARSE ERROR at 2:9: expected expression
+[PASS] expected: PARSE ERROR at 2:9: expected expression
+
+=== tests\variant\19_parse_chain.ml
+# expect ast: PARSE ERROR at 2:7: expected eof
+1 < 2 < 3
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\19_parse_chain.ml
+PARSE ERROR at 2:7: expected eof
+[PASS] expected: PARSE ERROR at 2:7: expected eof
+
+=== tests\variant\20_type_body.ml
+# expect ast: (fun f x true (call f 1))
+# expect check: TYPE ERROR: function body must be int
+let fun f(x) = true in f(1)
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\20_type_body.ml
+(fun f x true (call f 1))
+[PASS] expected: (fun f x true (call f 1))
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\variant\20_type_body.ml
+TYPE ERROR: function body must be int
+[PASS] expected: TYPE ERROR: function body must be int
+
+=== tests\variant\21_negative_modulo.ml
+# expect ast: (% (- 0 7) 2)
+# expect check: OK
+# expect static: -1
+# expect dynamic: -1
+(0 - 7) % 2
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\21_negative_modulo.ml
+(% (- 0 7) 2)
+[PASS] expected: (% (- 0 7) 2)
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\variant\21_negative_modulo.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\21_negative_modulo.ml --scope=static
+-1
+[PASS] expected: -1
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\21_negative_modulo.ml --scope=dynamic
+-1
+[PASS] expected: -1
+
+=== tests\variant\22_not_precedence.ml
+# expect ast: (not (< 1 2))
+# expect check: OK
+# expect static: false
+# expect dynamic: false
+not 1 < 2
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\22_not_precedence.ml
+(not (< 1 2))
+[PASS] expected: (not (< 1 2))
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\variant\22_not_precedence.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\22_not_precedence.ml --scope=static
+false
+[PASS] expected: false
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\variant\22_not_precedence.ml --scope=dynamic
+false
+[PASS] expected: false
+
+=== tests\variant\23_type_bool_arg.ml
+# expect ast: (fun f x (+ x 1) (call f true))
+# expect check: TYPE ERROR: function argument must be int
+let fun f(x) = x + 1 in f(true)
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\23_type_bool_arg.ml
+(fun f x (+ x 1) (call f true))
+[PASS] expected: (fun f x (+ x 1) (call f true))
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\variant\23_type_bool_arg.ml
+TYPE ERROR: function argument must be int
+[PASS] expected: TYPE ERROR: function argument must be int
+
+=== tests\variant\24_type_undeclared.ml
+# expect ast: (+ y 1)
+# expect check: TYPE ERROR: undefined variable 'y'
+y + 1
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\variant\24_type_undeclared.ml
+(+ y 1)
+[PASS] expected: (+ y 1)
+
+$ C:\Users\Thakshila\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\variant\24_type_undeclared.ml
+TYPE ERROR: undefined variable 'y'
+[PASS] expected: TYPE ERROR: undefined variable 'y'
+
+77/77 passed
