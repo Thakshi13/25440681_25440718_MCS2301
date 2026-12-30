@@ -94,3 +94,31 @@ python minilang.py check tests/variant/23_type_bool_arg.ml
 python minilang.py ast tests/variant/24_type_undeclared.ml
 python minilang.py check tests/variant/24_type_undeclared.ml
 ```
+
+
+## Parser Implementation
+
+MiniLang uses a hand-written recursive descent parser.
+
+### Lexical Analysis
+The lexer tracks token positions, skips comments and recognises
+the xor keyword and modulo operator.
+
+### Operator Precedence
+The precedence levels from lowest to highest are:
+- OR
+- XOR
+- AND
+- NOT
+- Comparison
+- Addition and subtraction
+- Multiplication, division and modulo
+- Exponentiation
+
+### Associativity
+Our variant uses left-associative exponentiation.
+Therefore, 2 ^ 3 ^ 2 evaluates to 64.
+
+### Syntax Error Handling
+The parser reports the first unexpected token with its
+line number, column number and expected token.
