@@ -44,38 +44,49 @@ def tokenize(source: str) -> list[Token]:
     tokens: list[Token] = []
     i, line, col = 0, 1, 1
     n = len(source)
+
     while i < n:
         ch = source[i]
+
         if ch == "\n":
             i, line, col = i + 1, line + 1, 1
             continue
+
         if ch in " \t\r":
             i, col = i + 1, col + 1
             continue
+
         if ch == "#":                      # comment to end of line
             while i < n and source[i] != "\n":
                 i += 1
+                col += 1                   # update column while skipping comment
             continue
+
         start_col = col
+
         if ch in DIGITS:
             j = i
             while j < n and source[j] in DIGITS:
                 j += 1
+
             tokens.append(Token("INT", source[i:j], line, start_col))
             col += j - i
             i = j
             continue
+
         if ch in LETTERS:
             j = i
             while j < n and (source[j] in LETTERS or source[j] in DIGITS
                              or source[j] == "_"):
                 j += 1
+
             word = source[i:j]
             kind = "KEYWORD" if word in KEYWORDS | VARIANT_KEYWORDS else "IDENT"
             tokens.append(Token(kind, word, line, start_col))
             col += j - i
             i = j
             continue
+
         for op in OPERATORS:
             if source.startswith(op, i):
                 tokens.append(Token("OP", op, line, start_col))
@@ -83,5 +94,6 @@ def tokenize(source: str) -> list[Token]:
                 break
         else:
             raise ParseError(line, col, f"a valid token, found '{ch}'")
+
     tokens.append(Token("EOF", "", line, col))
     return tokens
