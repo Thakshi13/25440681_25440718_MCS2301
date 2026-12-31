@@ -1,15 +1,39 @@
-(* MiniLang, variant d1 = 1, d2 = 8: left-associative ^, modulo %, exclusive or *)
+
+(* MiniLang grammar, variant d1 = 1, d2 = 8.
+   Power is left-associative.
+   Modulo has the same precedence as multiplication and division.
+   Exclusive OR (xor) is between or and and.
+*)
+
 Program = Expr ;
-Expr = "let" IDENT "=" Expr "in" Expr
-| "let" "fun" IDENT "(" IDENT ")" "=" Expr "in" Expr
-| "if" Expr "then" Expr "else" Expr
-| Or ;
-Or = Or "or" Xor | Xor ;
-Xor = Xor "xor" And | And ;
-And = And "and" Not | Not ;
-Not = "not" Not | Cmp ;
-Cmp = Add "<" Add | Add "==" Add | Add ;
-Add = Add "+" Mul | Add "-" Mul | Mul ;
-Mul = Mul "*" Pow | Mul "/" Pow | Mul "%" Pow | Pow ;
-Pow = Pow "^" Primary | Primary ;
-Primary = INT | "true" | "false" | IDENT | IDENT "(" Expr ")" | "(" Expr ")" ;
+
+Expr =
+      "let" IDENT "=" Expr "in" Expr
+    | "let" "fun" IDENT "(" IDENT ")" "=" Expr "in" Expr
+    | "if" Expr "then" Expr "else" Expr
+    | Or ;
+
+Or  = Xor { "or" Xor } ;
+
+Xor = And { "xor" And } ;
+
+And = Not { "and" Not } ;
+
+Not = "not" Not
+    | Cmp ;
+
+Cmp = Add [ ("<" | "==") Add ] ;
+
+Add = Mul { ("+" | "-") Mul } ;
+
+Mul = Pow { ("*" | "/" | "%") Pow } ;
+
+Pow = Primary { "^" Primary } ;
+
+Primary =
+      INT
+    | "true"
+    | "false"
+    | IDENT
+    | IDENT "(" Expr ")"
+    | "(" Expr ")" ;
