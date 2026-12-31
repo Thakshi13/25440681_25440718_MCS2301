@@ -96,9 +96,7 @@ python minilang.py check tests/variant/24_type_undeclared.ml
 ```
 
 
-## Parser Implementation
 
-MiniLang uses a hand-written recursive descent parser.
 
 ### Lexical Analysis
 The lexer tracks token positions, skips comments and recognises
