@@ -1,76 +1,224 @@
-"""Hand-written recursive-descent parser for MiniLang (no parser generator)."""
-from .ast_nodes import Num, Bool, Var, BinOp, Not, Let, If, FunDef, Call
+
+"""Hand-written recursive-descent parser for MiniLang.
+
+No parser generator or parsing library is used.
+"""
+
+from .ast_nodes import (
+    Num,
+    Bool,
+    Var,
+    BinOp,
+    Not,
+    Let,
+    If,
+    FunDef,
+    Call,
+)
 from .errors import ParseError
-from .lexer import Token, tokenize
+from .lexer import tokenize
+
 
 class Parser:
-    def __init__(self, tokens): self.tokens, self.pos = tokens, 0
-    def peek(self): return self.tokens[self.pos]
+    def __init__(self, tokens):
+        self.tokens = tokens
+        self.pos = 0
+
+    def peek(self):
+        return self.tokens[self.pos]
+
     def advance(self):
-        t=self.peek()
-        if t.kind != "EOF": self.pos += 1
-        return t
+        token = self.peek()
+
+        if token.kind != "EOF":
+            self.pos += 1
+
+        return token
+
     def check(self, kind, value=None):
-        t=self.peek(); return t.kind==kind and (value is None or t.value==value)
+        token = self.peek()
+
+        return (
+            token.kind == kind
+            and (value is None or token.value == value)
+        )
+
     def match(self, kind, value=None):
-        if self.check(kind,value): self.advance(); return True
+        if self.check(kind, value):
+            self.advance()
+            return True
+
         return False
+
     def expect(self, kind, value=None):
-        if self.check(kind,value): return self.advance()
-        t=self.peek(); raise ParseError(t.line,t.col,value if value is not None else kind.lower())
-    def kw(self, value): return self.match("KEYWORD",value)
-    def op(self, value): return self.match("OP",value)
+        if self.check(kind, value):
+            return self.advance()
+
+        token = self.peek()
+        expected = value if value is not None else kind.lower()
+
+        raise ParseError(token.line, token.col, expected)
+
+    def kw(self, value):
+        return self.match("KEYWORD", value)
+
+    def op(self, value):
+        return self.match("OP", value)
+
     def parse_program(self):
-        n=self.parse_expr(); self.expect("EOF"); return n
+        node = self.parse_expr()
+        self.expect("EOF")
+        return node
+
     def parse_expr(self):
         if self.kw("let"):
-            if self.kw("fun"):
-                name=self.expect("IDENT").value; self.expect("OP","("); param=self.expect("IDENT").value; self.expect("OP",")"); self.expect("OP","=")
-                body=self.parse_expr(); self.expect("KEYWORD","in"); rest=self.parse_expr(); return FunDef(name,param,body,rest)
-            name=self.expect("IDENT").value; self.expect("OP","="); value=self.parse_expr(); self.expect("KEYWORD","in"); body=self.parse_expr(); return Let(name,value,body)
-        if self.kw("if"):
-            c=self.parse_expr(); self.expect("KEYWORD","then"); a=self.parse_expr(); self.expect("KEYWORD","else"); b=self.parse_expr(); return If(c,a,b)
-        return self.parse_or()
-    def chain(self, sub, ops):
-        n=sub()
-        while self.peek().value in ops and self.peek().kind=="OP":
-            o=self.advance().value; n=BinOp(o,n,sub())
-        return n
-    # Precedence, lowest first: or, xor, and, not, comparison, + -, * / %, ^
-    def parse_or(self):
-        n=self.parse_xor()
-        while self.kw("or"): n=BinOp("or",n,self.parse_xor())
-        return n
-    def parse_xor(self):
-        n=self.parse_and()
-        while self.kw("xor"): n=BinOp("xor",n,self.parse_and())
-        return n
-    def parse_and(self):
-        n=self.parse_not()
-        while self.kw("and"): n=BinOp("and",n,self.parse_not())
-        return n
-    def parse_not(self):
-        if self.kw("not"): return Not(self.parse_not())
-        return self.parse_compare()
-    def parse_compare(self):  # non-associative: at most one comparison
-        n=self.parse_add()
-        if self.check("OP","<") or self.check("OP","=="):
-            o=self.advance().value; n=BinOp(o,n,self.parse_add())
-        return n
-    def parse_add(self): return self.chain(self.parse_mul,{"+","-"})
-    def parse_mul(self): return self.chain(self.parse_power,{"*","/","%"})
-    def parse_power(self): return self.chain(self.parse_primary,{"^"})  # variant: left associative
-    def parse_primary(self):
-        if self.match("INT"): return Num(int(self.tokens[self.pos-1].value))
-        if self.kw("true"): return Bool(True)
-        if self.kw("false"): return Bool(False)
-        if self.match("OP","("):
-            n=self.parse_expr(); self.expect("OP",")"); return n
-        if self.check("IDENT"):
-            name=self.advance().value
-            if self.match("OP","("):
-                arg=self.parse_expr(); self.expect("OP",")"); return Call(name,arg)
-            return Var(name)
-        t=self.peek(); raise ParseError(t.line,t.col,"expression")
+            return self.parse_let()
 
-def parse(source): return Parser(tokenize(source)).parse_program()
+        if self.kw("if"):
+            return self.parse_if()
+
+        return self.parse_or()
+
+    def parse_let(self):
+        if self.kw("fun"):
+            name = self.expect("IDENT").value
+
+            self.expect("OP", "(")
+            parameter = self.expect("IDENT").value
+            self.expect("OP", ")")
+            self.expect("OP", "=")
+
+            function_body = self.parse_expr()
+
+            self.expect("KEYWORD", "in")
+            rest = self.parse_expr()
+
+            return FunDef(name, parameter, function_body, rest)
+
+        name = self.expect("IDENT").value
+
+        self.expect("OP", "=")
+        value = self.parse_expr()
+
+        self.expect("KEYWORD", "in")
+        body = self.parse_expr()
+
+        return Let(name, value, body)
+
+    def parse_if(self):
+        condition = self.parse_expr()
+
+        self.expect("KEYWORD", "then")
+        then_branch = self.parse_expr()
+
+        self.expect("KEYWORD", "else")
+        else_branch = self.parse_expr()
+
+        return If(condition, then_branch, else_branch)
+
+    def chain(self, sub_parser, operators):
+        node = sub_parser()
+
+        while (
+            self.peek().kind == "OP"
+            and self.peek().value in operators
+        ):
+            operator = self.advance().value
+            right = sub_parser()
+
+            node = BinOp(operator, node, right)
+
+        return node
+
+    # Operator precedence, from lowest to highest:
+    # or, xor, and, not, comparison, + -, * / %, ^
+
+    def parse_or(self):
+        node = self.parse_xor()
+
+        while self.kw("or"):
+            node = BinOp("or", node, self.parse_xor())
+
+        return node
+
+    def parse_xor(self):
+        node = self.parse_and()
+
+        while self.kw("xor"):
+            node = BinOp("xor", node, self.parse_and())
+
+        return node
+
+    def parse_and(self):
+        node = self.parse_not()
+
+        while self.kw("and"):
+            node = BinOp("and", node, self.parse_not())
+
+        return node
+
+    def parse_not(self):
+        if self.kw("not"):
+            return Not(self.parse_not())
+
+        return self.parse_compare()
+
+    def parse_compare(self):
+        """Parse at most one comparison operator."""
+        node = self.parse_add()
+
+        if self.check("OP", "<") or self.check("OP", "=="):
+            operator = self.advance().value
+            right = self.parse_add()
+
+            node = BinOp(operator, node, right)
+
+        return node
+
+    def parse_add(self):
+        return self.chain(self.parse_mul, {"+", "-"})
+
+    def parse_mul(self):
+        return self.chain(self.parse_power, {"*", "/", "%"})
+
+    def parse_power(self):
+        # The ^ operator is left-associative in this MiniLang variant.
+        return self.chain(self.parse_primary, {"^"})
+
+    def parse_primary(self):
+        if self.check("INT"):
+            token = self.advance()
+            return Num(int(token.value))
+
+        if self.kw("true"):
+            return Bool(True)
+
+        if self.kw("false"):
+            return Bool(False)
+
+        if self.match("OP", "("):
+            node = self.parse_expr()
+            self.expect("OP", ")")
+            return node
+
+        if self.check("IDENT"):
+            name = self.advance().value
+
+            if self.match("OP", "("):
+                argument = self.parse_expr()
+                self.expect("OP", ")")
+
+                return Call(name, argument)
+
+            return Var(name)
+
+        token = self.peek()
+        raise ParseError(token.line, token.col, "expression")
+
+
+def parse(source):
+    """Tokenize and parse a MiniLang source program."""
+    tokens = tokenize(source)
+    parser = Parser(tokens)
+
+    return parser.parse_program()
